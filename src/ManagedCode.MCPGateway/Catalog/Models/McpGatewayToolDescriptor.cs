@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.AI;
 using ModelContextProtocol.Protocol;
 
 namespace ManagedCode.MCPGateway;
@@ -17,6 +18,11 @@ public sealed record McpGatewayToolDescriptor(
     /// <summary>Original source name retained separately from the canonical gateway protocol name.</summary>
     public string? UpstreamToolName { get; init; }
     public bool RequiresPublication { get; init; }
+    /// <summary>
+    /// True when the registered tool instance is an <see cref="ApprovalRequiredAIFunction"/>. Model-facing
+    /// proxies then require user approval and <c>gateway_tool_invoke</c> refuses to run the tool.
+    /// </summary>
+    public bool RequiresApproval { get; init; }
     public string? DefinitionHash { get; init; }
     public IReadOnlyList<string> RequiredPermissions { get; init; } = [];
     public string ToolName => ProtocolTool.Name;

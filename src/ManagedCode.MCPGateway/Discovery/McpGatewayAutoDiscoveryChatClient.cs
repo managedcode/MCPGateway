@@ -37,9 +37,12 @@ public sealed class McpGatewayAutoDiscoveryChatClient : IChatClient
         CancellationToken cancellationToken = default
     )
     {
-        using var functionInvokingChatClient = CreateFunctionInvokingChatClient();
+        ArgumentNullException.ThrowIfNull(messages);
+
+        var messageList = messages as IReadOnlyList<ChatMessage> ?? messages.ToList();
+        using var functionInvokingChatClient = CreateFunctionInvokingChatClient(messageList);
         return await functionInvokingChatClient.GetResponseAsync(
-            messages,
+            messageList,
             options,
             cancellationToken
         );
@@ -52,11 +55,14 @@ public sealed class McpGatewayAutoDiscoveryChatClient : IChatClient
             CancellationToken cancellationToken = default
     )
     {
-        using var functionInvokingChatClient = CreateFunctionInvokingChatClient();
+        ArgumentNullException.ThrowIfNull(messages);
+
+        var messageList = messages as IReadOnlyList<ChatMessage> ?? messages.ToList();
+        using var functionInvokingChatClient = CreateFunctionInvokingChatClient(messageList);
 
         await foreach (
             var update in functionInvokingChatClient.GetStreamingResponseAsync(
-                messages,
+                messageList,
                 options,
                 cancellationToken
             )
@@ -81,7 +87,9 @@ public sealed class McpGatewayAutoDiscoveryChatClient : IChatClient
 
     public void Dispose() => _innerClient.Dispose();
 
-    private FunctionInvokingChatClient CreateFunctionInvokingChatClient()
+    private FunctionInvokingChatClient CreateFunctionInvokingChatClient(
+        IReadOnlyList<ChatMessage> messages
+    )
     {
         FunctionInvokingChatClient? functionInvokingChatClient = null;
 
@@ -107,7 +115,12 @@ public sealed class McpGatewayAutoDiscoveryChatClient : IChatClient
             requestClient,
             _loggerFactory,
             _functionInvocationServices
-        );
+        )
+        {
+            // Approved calls from the history run before the first model call, so the tools
+            // discovered earlier in this conversation must already be resolvable.
+            AdditionalTools = requestClient.CreateGatewayTools(messages).ToList(),
+        };
 
         return functionInvokingChatClient;
     }
@@ -171,7 +184,7 @@ public sealed class McpGatewayAutoDiscoveryChatClient : IChatClient
 
         public void Dispose() { }
 
-        private IReadOnlyList<AITool> CreateGatewayTools(IReadOnlyList<ChatMessage> messages)
+        public IReadOnlyList<AITool> CreateGatewayTools(IReadOnlyList<ChatMessage> messages)
         {
             var gatewayTools = _toolSet
                 .CreateTools(

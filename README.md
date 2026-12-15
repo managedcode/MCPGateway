@@ -1039,6 +1039,26 @@ a successful invocation returns `isSuccess: true`, `outcome: "Succeeded"`,
 `errorCode: "result_too_large"`, and no output. Read the current state through
 an appropriate read tool to recover details without replaying a mutation.
 
+Register a local tool as an `ApprovalRequiredAIFunction` when a person must
+approve every call:
+
+```csharp
+services.AddMcpGateway(options =>
+{
+    options.AddTool("crm", new ApprovalRequiredAIFunction(
+        AIFunctionFactory.Create(CustomerTools.DeleteAccount)));
+});
+```
+
+`gateway_tool_invoke` never runs such a tool. It returns `isSuccess: false`,
+`outcome: "Denied"` and `errorCode: "approval_required"`, so the model calls the
+tool directly instead. The discovered proxy from `CreateDiscoveredTools` or
+`UseMcpGatewayAutoDiscovery`, and the proxy from `CreateSchemaFaithfulToolsAsync`,
+is itself an `ApprovalRequiredAIFunction`. `FunctionInvokingChatClient` then
+returns a `ToolApprovalRequestContent` and runs the tool only after the user
+approves. Search matches and descriptors report this as `RequiresApproval`.
+Your own code that calls `IMcpGateway.InvokeAsync` still runs the tool.
+
 `McpGatewayToolSet` also exposes graph-specific tools for callers that need schema/profile inspection, explicit index rebuilds, schema/SPARQL evidence, federated SPARQL search, or graph export:
 
 - `gateway_graph_schema_describe`

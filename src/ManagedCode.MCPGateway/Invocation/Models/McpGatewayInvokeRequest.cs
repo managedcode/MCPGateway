@@ -13,4 +13,10 @@ public sealed record McpGatewayInvokeRequest(
 )
 {
     public McpGatewayResponseOptions? ResponseOptions { get; init; }
+
+    /// <summary>
+    /// Set by model-facing gateway tools that run without a user approval step, so the runtime refuses
+    /// tools that require approval instead of executing them. Host calls keep the default.
+    /// </summary>
+    internal bool RejectsApprovalRequiredTool { get; init; }
 }

@@ -34,6 +34,7 @@ internal sealed partial class McpGatewayRuntime
         {
             BindingFingerprint = registration.BindingFingerprint,
             UpstreamToolName = tool.Name,
+            RequiresApproval = tool.GetService<ApprovalRequiredAIFunction>() is not null,
             SearchAliases = searchHints.Aliases ?? [],
             SearchKeywords = searchHints.Keywords ?? [],
             Categories = searchHints.Categories ?? [],

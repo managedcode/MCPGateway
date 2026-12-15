@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.AI;
@@ -13,6 +14,9 @@ namespace ManagedCode.MCPGateway;
 
 internal sealed partial class McpGatewayRuntime
 {
+    private const string ApprovalRequiredMessageTemplate =
+        "Tool '{0}' requires user approval and was not run. Call the tool directly instead of through the gateway invoke tool so the user can approve the call.";
+    private static readonly CompositeFormat ApprovalRequiredMessageFormat = CompositeFormat.Parse(ApprovalRequiredMessageTemplate);
     private readonly int _maximumManagedResponseBytes;
     public async Task<McpGatewayInvokeResult> InvokeAsync(
         McpGatewayInvokeRequest request,
@@ -94,6 +98,10 @@ internal sealed partial class McpGatewayRuntime
         {
             return CreateDenied(request);
         }
+        if (request.RejectsApprovalRequiredTool && entry.Descriptor.RequiresApproval)
+        {
+            return CreateApprovalRequiredFailure(descriptor);
+        }
         if (!valid)
         {
             return CreateInvalidArgumentsFailure(descriptor);
@@ -135,6 +143,11 @@ internal sealed partial class McpGatewayRuntime
         new(false, request.ToolId ?? string.Empty, request.SourceId ?? string.Empty, request.ToolName ?? string.Empty,
             null, "The requested tool is unavailable.")
         { Outcome = McpGatewayInvocationOutcome.Denied, ErrorCode = McpGatewayInvocationErrors.Unavailable };
+
+    private static McpGatewayInvokeResult CreateApprovalRequiredFailure(McpGatewayToolDescriptor descriptor) =>
+        new(false, descriptor.ToolId, descriptor.SourceId, descriptor.ToolName, null,
+            string.Format(CultureInfo.InvariantCulture, ApprovalRequiredMessageFormat, descriptor.ToolId))
+        { Outcome = McpGatewayInvocationOutcome.Denied, ErrorCode = McpGatewayInvocationErrors.ApprovalRequired };
 
     private static McpGatewayInvokeResult CreateInvalidArgumentsFailure(McpGatewayToolDescriptor descriptor) =>
         new(false, descriptor.ToolId, descriptor.SourceId, descriptor.ToolName, null, "Tool arguments or response options are invalid.")

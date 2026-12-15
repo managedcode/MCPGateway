@@ -36,6 +36,9 @@ public sealed record McpGatewaySearchMatch(
 
     public bool? IsOpenWorld { get; init; }
 
+    /// <summary>True when the matched tool requires user approval; its discovered proxy is then approval-required.</summary>
+    public bool RequiresApproval { get; init; }
+
     public McpGatewayToolCostTier? CostTier { get; init; }
 
     public McpGatewayToolLatencyTier? LatencyTier { get; init; }

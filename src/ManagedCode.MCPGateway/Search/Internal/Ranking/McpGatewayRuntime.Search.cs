@@ -259,6 +259,7 @@ internal sealed partial class McpGatewayRuntime
             IsIdempotent = entry.Descriptor.IsIdempotent,
             IsDestructive = entry.Descriptor.IsDestructive,
             IsOpenWorld = entry.Descriptor.IsOpenWorld,
+            RequiresApproval = entry.Descriptor.RequiresApproval,
             CostTier = entry.Descriptor.CostTier,
             LatencyTier = entry.Descriptor.LatencyTier,
             IsEnabledByDefault = entry.Descriptor.IsEnabledByDefault,

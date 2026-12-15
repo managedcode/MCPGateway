@@ -213,7 +213,7 @@ public sealed class McpGatewayToolSet
         McpGatewayResponseOptions? responseOptions = null, CancellationToken cancellationToken = default) =>
         _gateway.InvokeAsync(new McpGatewayInvokeRequest(ToolId: toolId, Arguments: arguments, Query: query,
             Context: context, ContextSummary: contextSummary)
-        { ResponseOptions = responseOptions }, cancellationToken);
+        { ResponseOptions = responseOptions, RejectsApprovalRequiredTool = true }, cancellationToken);
 
     public Task<McpGatewayGraphSchemaResult> DescribeGraphSchemaAsync(
         CancellationToken cancellationToken = default
@@ -273,6 +273,10 @@ public sealed class McpGatewayToolSet
 
     private AITool CreateDiscoveredTool(McpGatewaySearchMatch match, string functionName)
     {
+        // An approval-required proxy runs only after the invoker obtained approval; any other proxy
+        // must not reach a tool that requires approval, even if the match metadata is stale or forged.
+        var requiresApproval = match.RequiresApproval;
+
         Task<McpGatewayInvokeResult> InvokeDiscoveredToolAsync(
             Dictionary<string, JsonElement>? arguments = null,
             string? query = null,
@@ -287,11 +291,12 @@ public sealed class McpGatewayToolSet
                     Query: query,
                     Context: context,
                     ContextSummary: contextSummary
-                ),
+                )
+                { RejectsApprovalRequiredTool = !requiresApproval },
                 cancellationToken
             );
 
-        return AIFunctionFactory.Create(
+        var proxy = AIFunctionFactory.Create(
             (Func<
                 Dictionary<string, JsonElement>?,
                 string?,
@@ -313,6 +318,8 @@ public sealed class McpGatewayToolSet
                 },
             }
         );
+
+        return requiresApproval ? new ApprovalRequiredAIFunction(proxy) : proxy;
     }
 
     internal static string CreateToolName(

@@ -48,7 +48,8 @@ public sealed class McpGatewayDiscoveryToolSet(IMcpGateway gateway, IMcpGatewayD
             {
                 throw new InvalidOperationException("The tool has no available input schema.");
             }
-            functions.Add(new McpGatewaySchemaFaithfulFunction(gateway, schema.Tool));
+            var function = new McpGatewaySchemaFaithfulFunction(gateway, schema.Tool);
+            functions.Add(schema.Tool.RequiresApproval ? new ApprovalRequiredAIFunction(function) : function);
         }
         return functions;
     }
